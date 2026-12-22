@@ -9,6 +9,8 @@ pipeline {
 
     environment {
         DOCKER_HOST = 'tcp://docker-relay:2375'
+        // Un dossier de connexion par build : le logout d'un pipeline ne deconnecte pas l'autre.
+        DOCKER_CONFIG = "${env.WORKSPACE}/.docker"
         IMAGE_NAME  = 'amrbenchebtit/backend'
         IMAGE_TAG   = "${env.BRANCH_NAME}-${env.GIT_COMMIT}"
     }
@@ -32,7 +34,7 @@ pipeline {
 
         stage('Push Docker Image') {
             steps {
-                sh 'docker push $IMAGE_NAME:$IMAGE_TAG'
+                retry(3) { sh 'docker push $IMAGE_NAME:$IMAGE_TAG' }
             }
         }
 
@@ -41,7 +43,7 @@ pipeline {
             when { branch 'main' }
             steps {
                 sh 'docker tag $IMAGE_NAME:$IMAGE_TAG $IMAGE_NAME:latest'
-                sh 'docker push $IMAGE_NAME:latest'
+                retry(3) { sh 'docker push $IMAGE_NAME:latest' }
             }
         }
 
